@@ -11,7 +11,9 @@ details{background:#fff;border:1px solid var(--line);margin:8px 0;padding:0 10px
 .B.on{background:var(--ok);color:#fff}.X.on{background:var(--no);color:#fff}.N.on{background:#667;color:#fff}
 .th{width:72px;height:72px;object-fit:cover}
 dialog{width:min(96vw,600px)}canvas{width:100%;border:1px dashed var(--line);touch-action:none;background:#fff}
-#doc{display:none}#doc.cap{display:block!important;position:fixed;left:-20000px;top:0;overflow:visible}
+#doc{display:none}.guide{background:#fff8dc;border:2px solid var(--k3);border-radius:4px;padding:10px;margin:8px 0}.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;text-align:center;font-size:12px}.steps span{padding:6px 2px;background:#fff;border:1px solid var(--line)}.steps .on{background:var(--ink);color:#fff}
+.pt{display:flex;align-items:center;justify-content:center;gap:3mm;text-align:left}.pt img{max-height:14mm;max-width:24mm}.mini{display:grid;grid-template-columns:1fr 1fr;gap:0 1mm;text-align:left;font-size:6.5pt}.pair{display:grid;grid-template-columns:2fr 1fr auto;gap:6px;margin:6px 0}
+#doc.cap{display:block!important;position:fixed;left:-20000px;top:0;overflow:visible}
 .pick{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.pick button{padding:14px 4px}.item{border-left:5px solid #ccd;padding-left:8px}.item.vB{border-left-color:var(--ok)}.item.vX{border-left-color:var(--no)}.item.vN{border-left-color:#667}#zi{width:100%;max-height:75vh;object-fit:contain}body.review #doc{display:block;overflow-x:auto}
 .pg{width:281mm;background:#fff;color:#000;margin:8px auto;font-size:8pt;line-height:1.2}
 .pg table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:2mm}.pg td,.pg th{border:1px solid #000;padding:1mm;vertical-align:middle;overflow-wrap:break-word}
@@ -20,6 +22,8 @@ dialog{width:min(96vw,600px)}canvas{width:100%;border:1px dashed var(--line);tou
 @media print{body{background:#fff}#app,dialog,#bar{display:none!important}#doc{display:block!important;overflow:visible!important}.pg{margin:0;break-after:page}.pg:last-child{break-after:auto}tr{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 <div id="app"></div><div id="bar" class="row" style="justify-content:center"></div><div id="doc"></div>
+<dialog id="ex"><h3>Contoh pengisian</h3><p><b>Area:</b> Gudang Produksi<br><b>Panel:</b> SDP-01 Kompresor (3 fasa)</p><p><b>Item 1:</b> tekan √ Baik. Foto boleh, tidak wajib.</p><p><b>Item 7:</b> penutup berkarat, tekan X Tidak baik, ambil foto, tulis "Engsel korosi, penutup sulit dikunci".</p><p><b>Item 14:</b> "MCB utama fasa R" 48 °C, "Terminal busbar" 52 °C. Tambah titik bila perlu. Hasil otomatis Baik (≤ 60 °C).</p><p><b>Item 15:</b> tegangan 380, 381, 379 V; arus 10, 10, 13 A. Ketidakseimbangan arus 18,18% (> 10%), hasil otomatis Tidak Baik, wajib foto.</p><p><b>Rencana tindak lanjut:</b> "Seimbangkan beban, ukur ulang. PIC Teknik, target 1 minggu."</p><button id="exc">Tutup</button></dialog>
+<dialog id="adm"><h3>Atur plant (khusus HO)</h3><label>Nama plant<input id="an" list="al" placeholder="contoh: TMP"></label><datalist id="al"></datalist><label>PIN baru (min. 6, kosongkan bila tidak diganti)<input id="ap"></label><label>Nama PT<input id="at" placeholder="contoh: PT Tirta Mas Perkasa"></label><label>No. Dokumen<input id="ad" placeholder="contoh: FRM.DSS.K3.05.02"></label><div class="grid"><label>Revisi<input id="ar"></label><label>Tanggal efektif<input id="ae" placeholder="13 Juli 2026"></label></div><label>Logo PT (kosongkan bila tidak diganti)<input id="al2" type="file" accept="image/*"></label><div class="row"><button id="ac">Batal</button><button class="main" id="as">Simpan</button></div></dialog>
 <dialog id="zm"><img id="zi" alt=""><div class="row"><button id="zc">Tutup</button></div></dialog>
 <dialog id="dlg"><p id="who"></p><input id="sn" placeholder="Nama lengkap"><canvas id="cv" width="600" height="220"></canvas><div class="row"><button id="clr">Hapus</button><button id="cancel">Batal</button><button class="main" id="ok">Simpan tanda tangan</button></div></dialog>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -43,9 +47,9 @@ const I=[
 ['Memeriksa kondisi kabel grounding','Terpasang baik menuju titik grounding','Tidak terhubung ke titik grounding'],
 ['Mengukur suhu setiap sambungan kabel dengan thermal camera','Suhu ≤ 60°C dan tidak ada hot spot','Suhu > 60°C atau ada hot spot'],
 ['Mengukur tegangan dan arus tiap fasa (clamp meter), saat berbeban','Ketidakseimbangan tegangan ≤ 3% dan arus ≤ 10%','Ketidakseimbangan tegangan > 3% atau arus > 10%']];
-const V=['R-S','S-T','T-R','L-N'],A=['R','S','T','L'],MARK={B:'√',X:'X',N:'N/A'};
+const V=['R-S','S-T','T-R'],A=['R','S','T'],MARK={B:'√',X:'X',N:'N/A'};
 const $=s=>document.querySelector(s),uid=()=>crypto.randomUUID(),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const newPanel=()=>({id:uid(),nama:'',fasa:3,r:{},foto:{},note:{},suhu:[],v:[],a:[]});
+const newPanel=()=>({lbl:[],ex:[],id:uid(),nama:'',fasa:3,r:{},foto:{},note:{},suhu:[],v:[],a:[]});
 const newArea=()=>({id:uid(),nama:'',panels:[newPanel()]});
 const today=()=>new Date().toLocaleDateString('sv');
 const fresh=p=>({id:uid(),plant:p,tanggal:today(),areas:[newArea()]});
@@ -55,6 +59,7 @@ const req=r=>new Promise((y,n)=>{r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.e
 function save(){clearTimeout(timer);timer=setTimeout(flush,400)}
 function flush(){if(!db||!D||document.body.classList.contains('review'))return;req(store().put(D,D.plant)).catch(()=>alert('Gagal menyimpan draf. Memori HP mungkin penuh.'))}
 document.addEventListener('visibilitychange',flush);
+const prof=()=>{const o=D.prof||(S&&S.prof||{})[D.plant]||{};return{pt:o.pt||'PT. SANQUA MULTI INTERNASIONAL',logo:o.logo||(o.pt?'':'logo.png'),doc:o.doc||'FRM.DSS.K3.05.02',rev:o.rev||'00',tgl:o.tgl||'13 Juli 2026'}};
 function plants(){return S.ho?S.plants:[S.plant]}
 async function load(p){D=await req(store().get(p))||fresh(p);localStorage.last=p;open.clear();render()}
 function unbalance(x){const n=x.slice(0,3).map(parseFloat);if(n.some(isNaN))return null;const m=(n[0]+n[1]+n[2])/3;return m?Math.max(...n.map(k=>Math.abs(k-m)))/m*100:null}
@@ -72,8 +77,8 @@ function itemHTML(p,i){
  if(i<13)h+=`<div class="pick">${['B','X','N'].map(k=>`<button class="${k} ${p.r[i]==k?'on':''}" data-r="${i}:${k}">${{B:'√ Baik',X:'X Tidak baik',N:'N/A'}[k]}</button>`).join('')}</div>`;
  const num=(key,lbl,j)=>`<label>${lbl}<input type="number" step="any" inputmode="decimal" data-n="${key}:${j}" value="${esc(p[key][j])}"></label>`;
  if(i>12)h+=`<label class="row"><input type="checkbox" style="width:auto" data-na="${i}" ${p.na&&p.na[i]?'checked':''}> N/A (tidak dilakukan / tidak berlaku)</label>`;
- if(i==13)h+=`<div class="grid">${[0,1,2,3].map(j=>num('suhu','Titik '+(j+1)+' °C',j)).join('')}</div><label class="row"><input type="checkbox" style="width:auto" data-hot ${p.hot?'checked':''}> Ada indikasi hot spot</label>`;
- if(i==14)h+=`<div class="grid">${V.map((l,j)=>num('v',l+' (V)',j)).join('')}${A.map((l,j)=>num('a',l+' (A)',j)).join('')}</div>`;
+ if(i==13){const n=Math.max(p.suhu.length,4);p.lbl=p.lbl||[];h+=`<p><small>Tulis titik yang diukur dan suhunya (°C).</small></p>${Array.from({length:n},(_,j)=>`<div class="pair"><input placeholder="Titik ${j+1}, mis. MCB utama" data-n="lbl:${j}" value="${esc(p.lbl[j])}"><input type="number" step="any" inputmode="decimal" placeholder="°C" data-n="suhu:${j}" value="${esc(p.suhu[j])}"><button data-delt="${j}">✕</button></div>`).join('')}<button data-act="addt">+ Tambah titik suhu</button><label class="row"><input type="checkbox" style="width:auto" data-hot ${p.hot?'checked':''}> Ada indikasi hot spot</label>`}
+ if(i==14)h+=`<p><b>Tegangan (V)</b></p><div class="pick">${V.map((l,j)=>num('v',l,j)).join('')}</div><p><b>Arus (A)</b></p><div class="pick">${A.map((l,j)=>num('a',l,j)).join('')}</div>${(p.ex||[]).map((x,j)=>`<div class="pair"><input placeholder="Nama, mis. L-N (V) atau N (A)" data-x="${j}:l" value="${esc(x.l)}"><input placeholder="Nilai" data-x="${j}:n" value="${esc(x.n)}"><button data-delx="${j}">✕</button></div>`).join('')}<button data-act="addx">+ Tambah pengukuran lain</button>`;
  if(i>12)h+=`<div class="row">Hasil: <b>${info(p,i)}</b></div>`;
  return h+`<div class="row"><label><button data-cam="${i}">📷 ${p.foto[i]?'Ulangi foto':'Ambil foto'}</button></label>${p.foto[i]?`<img class="th" data-zoom src="${p.foto[i]}" alt="Ketuk untuk memperbesar"><button data-delf="${i}">Hapus foto</button>`:''}</div><input placeholder="Keterangan" data-note="${i}" value="${esc(p.note[i])}"></div>`;
 }
@@ -82,10 +87,13 @@ const signBtn=(k,l,o)=>`<button data-sign="${k}">${o?'✔ '+l+': '+esc(o.nama):'
 const field=(a,k,l)=>`<label>${l}<textarea data-af="${k}">${esc(a[k])}</textarea></label>`;
 function render(){
  const y=scrollY;
- $('#app').innerHTML=`<h1>Pemeriksaan Panel Listrik<br><small>FRM.DSS.K3.05.02 Rev. 00</small></h1>
+ const all=D.areas.flatMap(a=>a.panels),named=D.areas.every(a=>a.nama),filled=all.every(p=>status(p)!='Belum lengkap'&&p.nama),signed=D.areas.every(a=>a.ttdP&&a.ttdPJ);
+ const step=!named?2:!filled||problems(D.areas).length?3:!signed?4:5;
+ const tip=['','','Buka kotak "Area" di bawah, lalu tulis nama area.','Buka tiap panel, isi nama dan 15 item. Item X wajib difoto.','Di bagian bawah tiap area, minta tanda tangan Petugas dan PJ Area.','Tekan "Kirim untuk TTD", lalu kirim draf email ke Head Teknik dan PM.'][step];
+ $('#app').innerHTML=`<h1>Pemeriksaan Panel Listrik<br><small>${esc(prof().pt)} · ${esc(prof().doc)}</small></h1><div class="steps">${['1 Plant & tanggal','2 Area','3 Panel','4 TTD','5 Kirim'].map((t,i)=>`<span class="${i+1==step?'on':''}">${t}</span>`).join('')}</div><div class="guide"><b>Langkah sekarang:</b> ${tip}<br><button data-act="ex">Lihat contoh pengisian</button></div>
 <div class="row"><select id="plant">${plants().map(p=>`<option ${p==D.plant?'selected':''}>${esc(p)}</option>`).join('')}</select>${S.ho?'<button data-act="plant">+ Plant / atur PIN</button>':''}<button data-act="out">Keluar</button><input type="date" id="tgl" value="${D.tanggal}" style="width:auto"></div>
-${D.areas.map((a,x)=>`<details data-k="${a.id}" ${open.has(a.id)?'open':''}><summary>Area: ${esc(a.nama)||'(belum diberi nama)'}, ${a.panels.length} panel</summary><input placeholder="Nama area" data-af="nama" value="${esc(a.nama)}">
-${a.panels.map((p,n)=>`<details data-k="${p.id}" ${open.has(p.id)?'open':''}><summary>${n+1}. ${esc(p.nama)||'Panel'} : ${status(p)} (${I.filter((_,i)=>p.r[i]).length}/15)</summary>${open.has(p.id)?`<input placeholder="Nama/lokasi panel" data-pf="nama" value="${esc(p.nama)}"><div class="row"><select data-pf="fasa"><option value="3">3 fasa</option><option value="1" ${p.fasa==1?'selected':''}>1 fasa</option></select><button data-act="delp">Hapus panel</button></div>${I.map((_,i)=>itemHTML(p,i)).join('')}<div class="row">${n?'<button data-act="prev">‹ Sebelumnya</button>':''}<button class="main" data-act="next">${n<a.panels.length-1?'Panel berikutnya ›':'+ Panel baru ›'}</button></div>`:''}</details>`).join('')}
+${D.areas.map((a,x)=>`<details data-k="${a.id}" ${open.has(a.id)?'open':''}><summary>Area: ${esc(a.nama)||'(belum diberi nama)'}, ${a.panels.length} panel</summary><label><b>Nama area</b><input placeholder="contoh: Gudang Produksi" data-af="nama" value="${esc(a.nama)}"></label>
+${a.panels.map((p,n)=>`<details data-k="${p.id}" ${open.has(p.id)?'open':''}><summary>${n+1}. ${esc(p.nama)||'Panel'} : ${status(p)} (${I.filter((_,i)=>p.r[i]).length}/15)</summary>${open.has(p.id)?`<label><b>Nama/lokasi panel</b><input placeholder="contoh: SDP-01 Kompresor" data-pf="nama" value="${esc(p.nama)}"></label><div class="row"><select data-pf="fasa"><option value="3">3 fasa</option><option value="1" ${p.fasa==1?'selected':''}>1 fasa</option></select><button data-act="delp">Hapus panel</button></div>${I.map((_,i)=>itemHTML(p,i)).join('')}<div class="row">${n?'<button data-act="prev">‹ Sebelumnya</button>':''}<button class="main" data-act="next">${n<a.panels.length-1?'Panel berikutnya ›':'+ Panel baru ›'}</button></div>`:''}</details>`).join('')}
 <div class="row"><button data-act="addp">+ Panel</button></div>
 ${field(a,'ganti','Penggantian komponen/elemen')}${field(a,'masalah','Identifikasi masalah')}${field(a,'rtl','Rencana tindak lanjut')}
 <div class="row">${signBtn('ttdP','Petugas',a.ttdP)}${signBtn('ttdPJ','PJ Area',a.ttdPJ)}<button data-act="pdfa">PDF area ini</button></div></details>`).join('')}
@@ -99,7 +107,7 @@ $('#app').onchange=e=>{const t=e.target,d=t.dataset,{a,p}=find(t);
  if(t.id=='plant'){flush();return load(t.value)}
  if(t.id=='tgl')D.tanggal=t.value;
  else if(d.af){a[d.af]=t.value;dirty(a)}
- else if(p){dirty(a);if(d.pf)p[d.pf]=t.value;if(d.note)p.note[d.note]=t.value;if(d.n){const[k,j]=d.n.split(':');p[k][j]=t.value}if('hot'in d)p.hot=t.checked;if(d.na){p.na=p.na||{};p.na[d.na]=t.checked}auto(p)}
+ else if(p){dirty(a);if(d.x){const[j,k]=d.x.split(':');p.ex[j][k]=t.value}if(d.n&&d.n.startsWith('lbl'))p.lbl=p.lbl||[];if(d.pf)p[d.pf]=t.value;if(d.note)p.note[d.note]=t.value;if(d.n){const[k,j]=d.n.split(':');p[k][j]=t.value}if('hot'in d)p.hot=t.checked;if(d.na){p.na=p.na||{};p.na[d.na]=t.checked}auto(p)}
  save();
  if(d.n&&p){const h=t.closest('.item').querySelector('div.row b');if(h)h.textContent=info(p,d.n[0]=='s'?13:14)}
  if(t.tagName=='SELECT'||t.type=='checkbox')render()};
@@ -116,13 +124,16 @@ function build(areas){
  const chunks=areas.flatMap(a=>Array.from({length:Math.ceil(a.panels.length/4)},(_,k)=>({a,k:k*4,ps:a.panels.slice(k*4,k*4+4)}))),total=chunks.length*3;let no=0;
  const sg=o=>o?`<img class="s" src="${o.img}"><br>${esc(o.nama)}<br>${o.waktu}`:'<div class="s"></div>';
  $('#doc').innerHTML=chunks.map(({a,k,ps})=>{const c=[0,1,2,3].map(j=>ps[j]);
- const cell=(p,i)=>{if(!p)return'';let t=`<b>${MARK[p.r[i]]||''}</b>`;if(i==13)t+='<br>'+[0,1,2,3].map(j=>esc(p.suhu[j]||'-')+'°C').join(' / ')+(p.hot?'<br>Hot spot':'');if(i==14)t+='<br>'+V.map((l,j)=>`${l}: ${esc(p.v[j]||'-')}V`).join(', ')+'<br>'+A.map((l,j)=>`${l}: ${esc(p.a[j]||'-')}A`).join(', ');return t+(p.foto[i]?`<img class="f" src="${p.foto[i]}">`:'')};
- const head=()=>`<table><tr><td style="width:42%"><img class="logo" src="logo.png" alt=""> <b>PT. SANQUA MULTI INTERNASIONAL</b></td><td class="c"><img class="logo" src="k3.png" alt=""></td><td style="width:28%">Doc. No : FRM.DSS.K3.05.02<br>Rev. : 00<br>Tanggal Efektif : 13 Juli 2026<br>Hal : ${++no} dari ${total}</td></tr><tr><th colspan="3">FORM PEMERIKSAAN PANEL LISTRIK</th></tr></table><p><b>Tanggal Pemeriksaan:</b> ${D.tanggal.split('-').reverse().join('-')} &nbsp; <b>Plant:</b> ${esc(D.plant)} &nbsp; <b>Area:</b> ${esc(a.nama)}</p>`;
- const table=(from,to)=>`<table><colgroup><col style="width:4%"><col style="width:19%">${'<col style="width:12%">'.repeat(4)}<col style="width:17%"><col style="width:12%"></colgroup><thead><tr><th rowspan="2">No</th><th rowspan="2">Uraian</th><th colspan="4">Hasil Pemeriksaan (Lokasi Panel)</th><th rowspan="2">Standar</th><th rowspan="2">Keterangan</th></tr><tr>${c.map((p,j)=>`<th>${p?k+j+1+'. '+esc(p.nama):''}</th>`).join('')}</tr></thead>${I.slice(from,to).map((t,n)=>{const i=from+n;return`<tr><td class="c">${i+1}</td><td>${t[0]}</td>${c.map(p=>`<td class="c">${cell(p,i)}</td>`).join('')}<td><b>Baik (√)</b>: ${t[1]}<br><b>Tidak Baik (X)</b>: ${t[2]}</td><td>${ps.map((p,j)=>p.note[i]?`${k+j+1}: ${esc(p.note[i])}`:'').filter(Boolean).join('<br>')}</td></tr>`}).join('')}</table>`;
+ const cell=(p,i)=>{if(!p)return'';let t=`<b>${MARK[p.r[i]]||''}</b>`;
+ if(i==13&&!(p.na&&p.na[13]))t+=`<div class="mini">${p.suhu.map((v,j)=>v?`<div>${esc((p.lbl||[])[j]||'Titik '+(j+1))}: <b>${esc(v)}°C</b></div>`:'').join('')}</div>`+(p.hot?'Hot spot':'');
+ if(i==14&&!(p.na&&p.na[14]))t+=`<div class="mini"><div>${V.map((l,j)=>`${l}: ${esc(p.v[j]||'-')} V`).join('<br>')}</div><div>${A.map((l,j)=>`${l}: ${esc(p.a[j]||'-')} A`).join('<br>')}</div>${(p.ex||[]).filter(x=>x.l||x.n).map(x=>`<div>${esc(x.l)}: ${esc(x.n)}</div>`).join('')}</div>`;
+ return t+(p.foto[i]?`<img class="f" src="${p.foto[i]}">`:'')};
+ const P=prof(),head=()=>`<table><tr><td style="width:42%"><div class="pt">${P.logo?`<img src="${P.logo}" alt="">`:''}<b>${esc(P.pt)}</b></div></td><td class="c"><img class="logo" src="k3.png" alt=""></td><td style="width:28%">Doc. No : ${esc(P.doc)}<br>Rev. : ${esc(P.rev)}<br>Tanggal Efektif : ${esc(P.tgl)}<br>Hal : ${++no} dari ${total}</td></tr><tr><th colspan="3">FORM PEMERIKSAAN PANEL LISTRIK</th></tr></table><p><b>Tanggal Pemeriksaan:</b> ${D.tanggal.split('-').reverse().join('-')} &nbsp; <b>Plant:</b> ${esc(D.plant)} &nbsp; <b>Area:</b> ${esc(a.nama)}</p>`;
+ const table=(from,to)=>`<table><colgroup><col style="width:4%"><col style="width:19%">${'<col style="width:12%">'.repeat(4)}<col style="width:17%"><col style="width:12%"></colgroup><thead><tr><th rowspan="2">No</th><th rowspan="2">Uraian</th><th colspan="4">Hasil Pemeriksaan (Lokasi Panel)</th><th rowspan="2">Standar</th><th rowspan="2">Keterangan</th></tr><tr>${c.map((p,j)=>`<th>${p?k+j+1+'. '+esc(p.nama):''}</th>`).join('')}</tr></thead>${I.slice(from,to).map((t,n)=>{const i=from+n;return`<tr><td class="c">${i+1}</td><td>${t[0]}</td>${c.map(p=>`<td class="c">${cell(p,i)}</td>`).join('')}<td><b>Baik (√)</b>: ${t[1]}<br><b>Tidak Baik (X)</b>: ${t[2]}</td><td>${ps.map((p,j)=>p.note[i]?`<div><b>${k+j+1}.</b> ${esc(p.note[i])}</div>`:'').join('')}</td></tr>`}).join('')}</table>`;
  const rows=[['Hasil Penilaian (Baik / Tidak Baik)',ps.map((p,j)=>`${k+j+1}. ${esc(p.nama)}: ${status(p)}`).join('; ')],['Penggantian Komponen / Elemen',esc(a.ganti)],['Identifikasi Masalah',esc(a.masalah)],['Rencana Tindak Lanjut',esc(a.rtl)]];
- return`<div class="pg">${head()}${table(0,7)}</div><div class="pg">${head()}${table(7,14)}</div><div class="pg">${head()}${table(14,15)}<table><tr><th style="width:4%">No</th><th style="width:31%">Item Pemeriksaan</th><th>Keterangan</th></tr>${rows.map((r,n)=>`<tr><td class="c">${n+1}</td><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><table class="c"><tr><th>Petugas</th><th>Penanggung Jawab Area</th><th>Dept. Head Teknik</th><th>Plant Manager</th></tr><tr>${[a.ttdP,a.ttdPJ,a.ht,D.pm].map(o=>`<td class="c">${sg(o)}</td>`).join('')}</tr></table></div>`}).join('');
+ return`<div class="pg">${head()}${table(0,7)}</div><div class="pg">${head()}${table(7,13)}</div><div class="pg">${head()}${table(13,15)}<table><tr><th style="width:4%">No</th><th style="width:31%">Item Pemeriksaan</th><th>Keterangan</th></tr>${rows.map((r,n)=>`<tr><td class="c">${n+1}</td><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><table class="c"><tr><th>Petugas</th><th>Penanggung Jawab Area</th><th>Dept. Head Teknik</th><th>Plant Manager</th></tr><tr>${[a.ttdP,a.ttdPJ,a.ht,D.pm].map(o=>`<td class="c">${sg(o)}</td>`).join('')}</tr></table></div>`}).join('');
 }
-async function pdf(areas){
+async function pdf(areas){if(!document.body.classList.contains('review'))delete D.prof;
  if(!window.html2canvas||!window.jspdf)return alert('Pembuat PDF belum termuat. Sambungkan internet lalu muat ulang.');
  const doc=$('#doc'),bar=$('#bar'),old=bar.innerHTML;
  try{build(areas);doc.classList.add('cap');await Promise.all([...doc.querySelectorAll('img')].map(i=>i.decode().catch(()=>i.remove())));
@@ -143,11 +154,16 @@ async function send(){
  if(bad.length)return alert(bad.slice(0,10).join('\n')+(bad.length>10?`\n...dan ${bad.length-10} lainnya`:''));
  if(!API)return alert('API belum diisi. Lihat PANDUAN.');
  try{let n=0;for(const a of D.areas)for(const p of a.panels){$('#bar').textContent=`Mengunggah panel ${++n}...`;await api({a:'panel',pin:S.pin,plant:D.plant,id:D.id,data:p})}
-  await api({a:'meta',pin:S.pin,id:D.id,data:{...D,areas:D.areas.map(a=>({...a,panels:a.panels.map(p=>p.id)}))}});mails();alert('Terunggah. Tekan tombol draf email di bagian bawah.')}
+  await api({a:'meta',pin:S.pin,id:D.id,data:{...D,prof:prof(),areas:D.areas.map(a=>({...a,panels:a.panels.map(p=>p.id)}))}});mails();alert('Terunggah. Tekan tombol draf email di bagian bawah.')}
  catch(e){$('#bar').textContent='';alert('Gagal mengirim: '+e.message+'. Data tetap ada di HP, coba lagi.')}
 }
 $('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,{a,p}=find(b),up=()=>{save();render()};
- if(d.r){const[i,k]=d.r.split(':');p.r[i]=k;dirty(a);up()}
+ if(d.act=='ex')$('#ex').showModal();
+ else if(d.act=='addt'){while(p.suhu.length<4)p.suhu.push('');p.suhu.push('');dirty(a);up()}
+ else if(d.delt){p.suhu.splice(+d.delt,1);(p.lbl||[]).splice(+d.delt,1);auto(p);dirty(a);up()}
+ else if(d.act=='addx'){(p.ex=p.ex||[]).push({l:'',n:''});dirty(a);up()}
+ else if(d.delx){p.ex.splice(+d.delx,1);dirty(a);up()}
+ else if(d.r){const[i,k]=d.r.split(':');p.r[i]=k;dirty(a);up()}
  else if(d.cam)photo(x=>{p.foto[d.cam]=x;dirty(a);up()});
  else if(d.delf){delete p.foto[d.delf];dirty(a);up()}
  else if(d.sign){const bad=problems([a]);if(bad.length)return alert(bad.slice(0,10).join('\n'));sign(d.sign=='ttdP'?'Petugas':'Penanggung Jawab Area',s=>{a[d.sign]=s;up()})}
@@ -157,14 +173,18 @@ $('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.
  else if(d.act=='pdfa')pdf([a]);else if(d.act=='pdf')pdf(D.areas);else if(d.act=='send')send();
  else if(d.act=='new'){if(confirm('Draf plant ini akan dihapus. PDF sudah disimpan / laporan sudah dikirim?')){D=fresh(D.plant);$('#bar').textContent='';up()}}
  else if(d.act=='next'||d.act=='prev'){let n=a.panels.indexOf(p)+(d.act=='next'?1:-1);if(!a.panels[n]){a.panels.push(newPanel());dirty(a)}open.delete(p.id);open.add(a.panels[n].id);up();$(`details[data-k="${a.panels[n].id}"]`).scrollIntoView()}
- else if(d.act=='plant'){const name=(prompt('Nama plant (baru atau yang sudah ada)')||'').trim(),newpin=name&&(prompt('PIN untuk '+name+' (minimal 6 karakter)')||'').trim();if(!newpin)return;
-  api({a:'plant',pin:S.pin,name,newpin}).then(r=>{S.plants=r.plants;localStorage.sesi=JSON.stringify(S);alert('Tersimpan');render()}).catch(e=>alert(e.message))}
+ else if(d.act=='plant'){$('#al').innerHTML=S.plants.map(n=>`<option>${esc(n)}</option>`).join('');$('#an').value=D.plant;fill();$('#adm').showModal()}
  else if(d.act=='out'){flush();delete localStorage.sesi;setTimeout(()=>location.reload(),300)}
 };
 document.addEventListener('click',e=>{if(e.target.matches('[data-zoom],#doc img.f')){$('#zi').src=e.target.src;$('#zm').showModal()}});
 $('#zc').onclick=()=>$('#zm').close();
+function fill(){const o=(S.prof||{})[$('#an').value]||{};for(const[i,k]of[['at','pt'],['ad','doc'],['ar','rev'],['ae','tgl']])$('#'+i).value=o[k]||'';$('#ap').value=$('#al2').value=''}
+$('#an').onchange=fill;$('#ac').onclick=()=>$('#adm').close();$('#exc').onclick=()=>$('#ex').close();
+function small(f){return new Promise(y=>{const im=new Image,u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,300/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);y(c.toDataURL('image/png'))};im.src=u})}
+$('#as').onclick=async()=>{const name=$('#an').value.trim();if(!name)return alert('Isi nama plant.');try{const f=$('#al2').files[0];const r=await api({a:'plant',pin:S.pin,name,newpin:$('#ap').value.trim(),info:{pt:$('#at').value.trim(),doc:$('#ad').value.trim(),rev:$('#ar').value.trim(),tgl:$('#ae').value.trim(),...(f&&{logo:await small(f)})}});Object.assign(S,r);localStorage.sesi=JSON.stringify(S);$('#adm').close();alert('Tersimpan');render()}catch(e){alert(e.message)}};
+async function refresh(){try{Object.assign(S,await api({a:'login',pin:S.pin}));localStorage.sesi=JSON.stringify(S);if(D)render()}catch(e){}}
 function login(){
- $('#app').innerHTML='<h1>Pemeriksaan Panel Listrik</h1><p>Masukkan PIN plant atau PIN HO.</p><input id="pin" type="password"><div class="row"><button class="main" id="in">Masuk</button></div>';
+ $('#app').innerHTML='<h1>Pemeriksaan Panel Listrik</h1><div class="guide"><b>Cara masuk:</b> ketik PIN plant Anda (minta ke HO), lalu tekan Masuk. Urutan kerja: Area → Panel → TTD → Kirim.</div><input id="pin" type="password"><div class="row"><button class="main" id="in">Masuk</button></div>';
  $('#in').onclick=async()=>{const pin=$('#pin').value.trim();try{if(!API)throw Error('URL Apps Script belum diisi');const r=await api({a:'login',pin});if(r.ho&&!r.plants.length)throw Error('Belum ada plant');S={pin,...r};localStorage.sesi=JSON.stringify(S);start()}catch(e){alert(e.message)}};
 }
 function start(){const o=indexedDB.open('panel',1);o.onupgradeneeded=()=>o.result.createObjectStore('d');o.onsuccess=()=>{db=o.result;load(plants().includes(localStorage.last)?localStorage.last:plants()[0])};o.onerror=()=>$('#app').textContent='Penyimpanan browser tidak tersedia. Jangan pakai mode privat.'}
@@ -172,7 +192,7 @@ async function review(id,role){
  document.body.classList.add('review');$('#app').textContent='Memuat laporan...';
  try{const m=await api(null,'?id='+id);let n=0;for(const a of m.areas){const l=[];for(const p of a.panels){$('#app').textContent=`Memuat panel ${++n}...`;l.push(await api(null,`?id=${id}&p=${p}`))}a.panels=l}
   D=m;build(D.areas);$('#doc').style.display='block';const pm=role=='pm',ready=D.areas.every(a=>a.ht);
-  $('#app').innerHTML=`<h1>Tinjau laporan ${esc(D.plant)}</h1><div class="row"><button id="pr">Unduh PDF</button></div>`+(pm?
+  $('#app').innerHTML=`<h1>Tinjau laporan ${esc(D.plant)}</h1><div class="guide">${pm?'Periksa laporan di bawah, lalu tanda tangan satu kali untuk seluruh area.':'Periksa laporan di bawah, lalu tanda tangan pada tiap area.'} Ketuk foto untuk memperbesar.</div><div class="row"><button id="pr">Unduh PDF</button></div>`+(pm?
    (D.pm?'<p><b>Sudah ditandatangani PM.</b></p>':ready?'<button class="main" data-s="">Tanda tangan Plant Manager (seluruh area)</button>':'<p>Menunggu TTD Head Teknik: '+D.areas.filter(a=>!a.ht).map(a=>esc(a.nama)).join(', ')+'</p>')
    :D.areas.map(a=>`<div class="row">${a.ht?'✔ '+esc(a.nama)+' sudah ditandatangani':`<button class="main" data-s="${a.id}">TTD Head Teknik: ${esc(a.nama)}</button>`}</div>`).join(''));
   $('#pr').onclick=()=>pdf(D.areas);
@@ -181,5 +201,5 @@ async function review(id,role){
 }
 const q=new URLSearchParams(location.search);
 if(q.get('id'))review(q.get('id'),q.get('role')=='pm'?'pm':'ht');
-else if(S)start();else login();
+else if(S){start();if(API)refresh()}else login();
 </script></body></html>
