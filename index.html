@@ -13,7 +13,8 @@ details{background:#fff;border:1px solid var(--line);margin:8px 0;padding:0 10px
 dialog{width:min(96vw,600px)}canvas{width:100%;border:1px dashed var(--line);touch-action:none;background:#fff}
 #doc{display:none}#fab{position:fixed;right:6px;bottom:110px;z-index:20;display:none;gap:4px;align-items:center}#fab button{border-radius:22px;box-shadow:0 2px 8px #0005;padding:8px 11px;font-size:13px;font-weight:bold}#fab #grip{width:44px;height:44px;padding:0;background:var(--ink);color:#fff;font-size:19px;border:2px solid var(--k3);touch-action:none;user-select:none;opacity:.85}#fab:not(.buka) #fs,#fab:not(.buka) #fp2{display:none}
 #hint{position:absolute;right:0;bottom:52px;width:190px;background:var(--k3);border-radius:8px;padding:8px;font-size:12px}#fab.kiri #hint{right:auto;left:0}
-#app{padding-bottom:90px}.item{border:1px solid var(--line);border-left-width:6px;border-radius:10px;background:#fff;padding:0 10px 10px;margin:14px 0;overflow:hidden}.ih{display:flex;gap:10px;align-items:center;background:#e7ecf0;margin:0 -10px 8px;padding:8px 10px}.no{flex:0 0 34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold}.vB .no{background:var(--ok)}.vX .no{background:var(--no)}.vN .no{background:#667}
+#app{padding-bottom:90px}details{scroll-margin-top:76px}#pos{position:fixed;top:0;left:0;right:0;z-index:15;background:var(--ink);color:#fff;padding:6px 12px;padding-top:calc(6px + env(safe-area-inset-top,0px));border-bottom:4px solid var(--k3);font-size:13px;line-height:1.35}#pos b{color:var(--k3)}#pos .bar{height:5px;background:#fff3;border-radius:3px;margin-top:4px}#pos .bar i{display:block;height:100%;background:#4cc38a;border-radius:3px}@media print{#pos{display:none!important}}
+.item{border:1px solid var(--line);border-left-width:6px;border-radius:10px;background:#fff;padding:0 10px 10px;margin:14px 0;overflow:hidden}.ih{display:flex;gap:10px;align-items:center;background:#e7ecf0;margin:0 -10px 8px;padding:8px 10px}.no{flex:0 0 34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold}.vB .no{background:var(--ok)}.vX .no{background:var(--no)}.vN .no{background:#667}
 .item small.ok,.item small.ng{padding:5px 8px;border-radius:6px;margin:4px 0;color:var(--ink)}small.ok{background:#e3f4ea}small.ng{background:#fbe7e5}
 .add{width:100%;border:2px dashed var(--ok);background:#eef9f2;color:var(--ok);font-weight:bold;padding:14px;margin:8px 0;border-radius:10px}.add small{display:block;font-weight:normal;color:var(--ink)}.add.area{border-color:var(--ink);background:#fff;color:var(--ink)}
 .alur{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:8px 0;font-size:12px}.alur span{border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 8px}.alur span.t{border:2px dashed var(--ok);color:var(--ok);font-weight:bold}
@@ -30,7 +31,7 @@ dialog{width:min(96vw,600px)}canvas{width:100%;border:1px dashed var(--line);tou
 @page{size:A4 landscape;margin:7mm}
 @media print{body{background:#fff}#app,#dash,dialog,#bar{display:none!important}#doc{display:block!important;overflow:visible!important}.pg{margin:0;break-after:page}.pg:last-child{break-after:auto}tr{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
-<div id="app"></div><div id="dash"></div><div id="bar" class="row" style="justify-content:center"></div><div id="doc"></div>
+<div id="pos" hidden></div><div id="app"></div><div id="dash"></div><div id="bar" class="row" style="justify-content:center"></div><div id="doc"></div>
 <div id="fab"><button id="grip" aria-label="Menu TTD dan PDF">✍</button><button id="fs">✍ TTD</button><button id="fp2">📄 PDF</button><div id="hint" hidden>👆 <b>Ketuk</b> bulatan ✍ untuk TTD / PDF.<br>✋ <b>Geser</b> untuk memindahkan.</div></div>
 <dialog id="ex"><h3>Contoh pengisian</h3><p><b>Area:</b> Gudang Produksi<br><b>Panel:</b> SDP-01 Kompresor (3 fasa)</p><p><b>Item 1:</b> tekan √ Baik. Foto boleh, tidak wajib.</p><p><b>Item 7:</b> penutup berkarat, tekan X Tidak baik, ambil foto, tulis "Engsel korosi, penutup sulit dikunci".</p><p><b>Item 14:</b> "MCB utama fasa R" 48 °C, "Terminal busbar" 52 °C. Tambah titik bila perlu. Hasil otomatis Baik (≤ 60 °C).</p><p><b>Item 15:</b> tegangan 380, 381, 379 V; arus 10, 10, 13 A. Ketidakseimbangan arus 18,18% (> 10%), hasil otomatis Tidak Baik, wajib foto.</p><p><b>Rencana tindak lanjut:</b> "Seimbangkan beban, ukur ulang. PIC Teknik, target 1 minggu."</p><button id="exc">Tutup</button></dialog>
 <dialog id="adm"><h3>Atur plant (khusus HO)</h3><label>Nama plant<input id="an" list="al" placeholder="contoh: TMP"></label><datalist id="al"></datalist><label>PIN baru (min. 6, kosongkan bila tidak diganti)<input id="ap"></label><label>Nama PT<input id="at" placeholder="contoh: PT Tirta Mas Perkasa"></label><label>No. Dokumen<input id="ad" placeholder="contoh: FRM.DSS.K3.05.02"></label><div class="grid"><label>Revisi<input id="ar"></label><label>Tanggal efektif<input id="ae" placeholder="13 Juli 2026"></label></div><label>Logo PT (kosongkan bila tidak diganti)<input id="al2" type="file" accept="image/*"></label><div class="row"><button id="ac">Batal</button><button class="main" id="as">Simpan</button></div></dialog>
@@ -261,4 +262,20 @@ $('#fs').onclick=()=>{
  if(!a)return alert('Semua area sudah ditandatangani Petugas dan PJ Area.');
  $(`details[data-k="${a.id}"] [data-sign=${a.ttdP?'ttdPJ':'ttdP'}]`).click();
 };
+// penanda posisi saat scroll
+const posEl=$('#pos');
+function where(){
+ let h='';
+ if(!document.body.classList.contains('review')&&$('#dash').style.display!='block'&&D&&D.areas)D.areas.forEach((a,x)=>{
+  const ae=$(`details[data-k="${a.id}"]`);if(!ae||!ae.open)return;const r=ae.getBoundingClientRect();if(r.top>0||r.bottom<110)return;
+  h=`🏭 <b>Area ${x+1}/${D.areas.length}:</b> ${esc(a.nama)||'(belum diberi nama)'}`;
+  a.panels.forEach((p,n)=>{const pe=$(`details[data-k="${p.id}"]`);if(!pe||!pe.open)return;const q=pe.getBoundingClientRect();if(q.top>70||q.bottom<110)return;
+   let item=0;pe.querySelectorAll('.item').forEach((e,i)=>{if(e.getBoundingClientRect().top<innerHeight*.45)item=i+1});
+   const done=I.filter((_,i)=>p.r[i]).length;
+   h+=`<br>⚡ <b>Panel ${n+1}/${a.panels.length}:</b> ${esc((pe.querySelector('[data-pf=nama]')||{}).value)||'(belum diberi nama)'}<br>${item?'Sedang di item <b>'+item+'</b> · ':''}${done}/15 terisi<div class="bar"><i style="width:${done/15*100}%"></i></div>`});
+ });
+ posEl.hidden=!h;if(h!=posEl.dataset.h){posEl.innerHTML=h;posEl.dataset.h=h}
+}
+addEventListener('scroll',where,{passive:true});addEventListener('resize',where);
+for(const t of['click','change','input'])document.addEventListener(t,()=>setTimeout(where,350));
 </script></body></html>
