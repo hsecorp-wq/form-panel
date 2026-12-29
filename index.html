@@ -231,7 +231,7 @@ let X;
 function popX(a,p,i){
  X={a,p,i};$('#st').textContent=`${i+1}. ${I[i][0]} (${p.nama||'panel ini'})`;$('#xnote').value=p.note[i]||'';
  const show=()=>{$('#xfoto').hidden=!p.foto[i];$('#xfoto').src=p.foto[i]||''};show();
- $('#sgo').onclick=()=>photo(u=>{p.foto[i]=u;dirty(a);save();show()});$('#shot').showModal();if(!p.foto[i])$('#sgo').click();
+ $('#sgo').onclick=()=>photo(u=>{p.foto[i]=u;dirty(a);save();show()});$('#shot').showModal();
 }
 $('#sno').onclick=()=>$('#shot').close();
 $('#shot').addEventListener('close',()=>{const{a,p,i}=X;p.note[i]=$('#xnote').value;dirty(a);save();render()});
