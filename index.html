@@ -131,7 +131,7 @@ $('#app').onchange=e=>{const t=e.target,d=t.dataset,{a,p}=find(t);
  if(d.n&&p){const j=d.n[0]=='s'||d.n[0]=='l'?13:14,c=t.closest('.item').classList;c.remove('vB','vX','vN');c.add('v'+(p.r[j]||''));c.toggle('nofoto',!p.foto[j]);const h=t.closest('.item').querySelector('div.row b');if(h)h.textContent=info(p,d.n[0]=='s'?13:14);const k=d.n[0]=='s'?13:14;if(d.n[0]!='l')t.closest('.item').classList.toggle('vX',p.r[k]=='X')}
  if(t.tagName=='SELECT'||t.type=='checkbox')render()};
 function photo(cb){const f=document.createElement('input');f.type='file';f.accept='image/*';f.capture='environment';
- f.onchange=()=>{const img=new Image,u=URL.createObjectURL(f.files[0]);img.onload=()=>{const s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);cb(c.toDataURL('image/jpeg',.72))};img.src=u};f.click()}
+ f.onchange=()=>{loading(true,'Memproses foto...');const img=new Image,u=URL.createObjectURL(f.files[0]);img.onload=()=>{const s=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);loading(false);cb(c.toDataURL('image/jpeg',.72))};img.onerror=()=>{loading(false);alert('Foto tidak bisa dibaca. Ambil ulang.')};img.src=u};f.click()}
 const cv=$('#cv'),cx=cv.getContext('2d');let drawing,inked,done;
 const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*220/r.height]};
 cv.onpointerdown=e=>{drawing=1;cx.lineWidth=3;cx.beginPath();cx.moveTo(...pos(e))};cv.onpointermove=e=>{if(drawing){cx.lineTo(...pos(e));cx.stroke();inked=1}};cv.onpointerup=cv.onpointercancel=()=>drawing=0;
@@ -189,7 +189,15 @@ async function pdf(areas){isiPetugas();if(!document.body.classList.contains('rev
  }catch(e){alert('Gagal membuat PDF: '+e.message+'. Coba "PDF area ini".')}
  finally{doc.classList.remove('cap');load.hidden=true;busy=false}
 }
-async function api(body,qs){const r=await(await fetch(API+(qs||''),body&&{method:'POST',body:JSON.stringify(body)})).json();if(r.error)throw Error(r.error);return r}
+let antre=0;
+function loading(on,teks){const l=$('#load');
+ if(on){antre++;if(teks||l.hidden)$('#lt').textContent=teks||'Memuat, mohon tunggu...';l.hidden=false}
+ else if(--antre<=0){antre=0;setTimeout(()=>{if(!antre&&!busy)l.hidden=true},200)}}
+async function api(body,qs,diam){
+ if(!diam)loading(true);
+ try{const r=await(await fetch(API+(qs||''),body&&{method:'POST',body:JSON.stringify(body)})).json();if(r.error)throw Error(r.error);return r}
+ finally{if(!diam)loading(false)}
+}
 const short=id=>btoa(String.fromCharCode(...id.replace(/-/g,'').match(/../g).map(h=>parseInt(h,16)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
 const unshort=c=>Array.from(atob(c.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0).toString(16).padStart(2,'0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})/,'$1-$2-$3-$4-');
 const shortLink=(role,id)=>`${location.origin}${location.pathname}?${role=='pm'?'p':'h'}=${short(id)}`;
@@ -249,7 +257,7 @@ async function send(){isiPetugas();
  const bad=problems(D.areas);D.areas.forEach(a=>{if(!a.ttdP||!a.ttdPJ)bad.push(a.nama+': TTD Petugas/PJ belum ada')});
  if(bad.length)return alert(bad.slice(0,10).join('\n')+(bad.length>10?`\n...dan ${bad.length-10} lainnya`:''));
  if(!API)return alert('API belum diisi. Lihat PANDUAN.');
- try{let n=0;for(const a of D.areas)for(const p of a.panels){$('#bar').textContent=`Mengunggah panel ${++n}...`;await api({a:'panel',pin:S.pin,plant:D.plant,id:D.id,data:p})}
+ try{let n=0;for(const a of D.areas)for(const p of a.panels){$('#bar').textContent=$('#lt').textContent=`Mengunggah panel ${++n}...`;await api({a:'panel',pin:S.pin,plant:D.plant,id:D.id,data:p})}
   await api({a:'meta',pin:S.pin,id:D.id,data:{...D,prof:prof(),sum:summary(),areas:D.areas.map(a=>({...a,panels:a.panels.map(p=>p.id)}))}});if(D.team)await api({a:'tutup',pin:S.pin,plant:D.plant,id:D.id}).catch(()=>{});mails();alert('Terunggah. Kirim draf WA atau email di bagian bawah. Draf WA juga tersedia di Rekap & Riwayat.')}
  catch(e){$('#bar').textContent='';alert('Gagal mengirim: '+e.message+'. Data tetap ada di HP, coba lagi.')}
 }
@@ -311,7 +319,7 @@ async function dashboard(){
   $('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',rows=[['Plant','Tanggal','Area','Panel','Item','Uraian','Keterangan'],...F.map(f=>[f.r.plant,f.r.tanggal,f.area,f.panel,f.item<0?'':f.item+1,f.item<0?'Di luar item pemeriksaan':I[f.item][0],f.note])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'}));a.download='temuan_panel.csv';a.click()}};
  draw();
 }
-async function refresh(){try{Object.assign(S,await api({a:'login',pin:S.pin}));localStorage.sesi=JSON.stringify(S);if(D)render()}catch(e){}}
+async function refresh(){try{Object.assign(S,await api({a:'login',pin:S.pin},'',true));localStorage.sesi=JSON.stringify(S);if(D)render()}catch(e){}}
 function login(){
  $('#app').innerHTML='<h1>Pemeriksaan Panel Listrik</h1><div class="guide"><b>Cara masuk:</b> ketik PIN plant Anda (minta ke HO), lalu tekan Masuk. Urutan kerja: Area → Panel → TTD → Kirim.</div><input id="pin" type="password"><div class="row"><button class="main" id="in">Masuk</button><a href="?trial"><button>Coba dulu (Trial, tanpa PIN)</button></a></div>';
  $('#in').onclick=async()=>{const pin=$('#pin').value.trim();try{if(!API)throw Error('URL Apps Script belum diisi');const r=await api({a:'login',pin});if(r.ho&&!r.plants.length)throw Error('Belum ada plant');S={pin,...r};localStorage.sesi=JSON.stringify(S);start();if(S.ho)setTimeout(dashboard,200)}catch(e){alert(e.message)}};
@@ -371,13 +379,13 @@ addEventListener('scroll',where,{passive:true});addEventListener('resize',where)
 for(const t of['click','change','input'])document.addEventListener(t,()=>setTimeout(where,350));
 // ===== kerja tim =====
 let T=null,timT;
-const call=o=>api({pin:S.pin,plant:D.plant,...o});
+const call=(o,diam)=>api({pin:S.pin,plant:D.plant,...o},'',diam);
 const siapa=()=>{if(!localStorage.nama){const n=(prompt('Nama Anda (petugas pemeriksa)')||'').trim();if(n)localStorage.nama=n}return localStorage.nama};
 const jam=x=>new Date(x).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
 async function board(){
  clearInterval(timT);$('#app').style.display=$('#bar').style.display='none';const el=$('#dash');el.style.display='block';el.innerHTML='<p>Memuat progres tim...</p><button id="bk">Kembali</button>';$('#bk').onclick=tutupBoard;
  try{T=await call({a:'tim'});draw()}catch(e){el.querySelector('p').textContent='Gagal memuat (perlu sinyal): '+e.message}
- timT=setInterval(async()=>{if($('#tl'))return;try{T=await call({a:'tim'});draw()}catch(e){}},30000);
+ timT=setInterval(async()=>{if($('#tl'))return;try{T=await call({a:'tim'},true);draw()}catch(e){}},30000);
 }
 function tutupBoard(){clearInterval(timT);closeDash();render()}
 function draw(){
