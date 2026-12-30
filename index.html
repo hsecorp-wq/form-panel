@@ -111,11 +111,11 @@ function render(){
  $('#app').innerHTML=`<h1>Pemeriksaan Panel Listrik<br><small>${esc(prof().pt)} · ${esc(prof().doc)}</small></h1>${S.trial?'<div class="guide"><b>MODE TRIAL.</b> Bebas dicoba untuk semua plant. Data hanya tersimpan di HP ini dan tidak masuk rekap HO. Untuk pemakaian resmi, minta PIN plant ke HO lalu tekan Keluar.</div>':''}<div class="alurx"><b>Alur pengisian (ketuk langkah untuk menuju bagiannya)</b><div class="steps">${['Pilih plant & tanggal','Isi nama area/gedung','Periksa tiap panel','Tanda tangan Petugas & PJ','Kirim ke Head & PM'].map((t,i)=>{const n=i+1,c=n==step?'on':n<step?'ok':'';return`<button class="${c}" data-go="${n}"><i>${c=='ok'?'✓':n}</i><span>${t}</span><em>${c=='on'?'◀ Anda di sini':c=='ok'?'selesai':'›'}</em></button>`}).join('')}</div></div><div class="guide"><b>Langkah sekarang:</b> ${tip}<br><button data-act="ex">Lihat contoh pengisian</button></div>
 <div class="row"><select id="plant">${plants().map(p=>`<option ${p==D.plant?'selected':''}>${esc(p)}</option>`).join('')}</select>${S.ho?'<button data-act="plant">+ Plant / atur PIN</button>':''}<button data-act="out">Keluar</button><input type="date" id="tgl" value="${D.tanggal}" style="width:auto"></div>
 ${D.areas.map((a,x)=>`<details data-k="${a.id}" ${open.has(a.id)?'open':''}><summary>Area: ${esc(a.nama)||'(belum diberi nama)'}, ${a.panels.length} panel</summary><label><b>Nama area</b><input placeholder="contoh: Gudang Produksi" data-af="nama" value="${esc(a.nama)}"></label>
-${a.panels.map((p,n)=>`<details data-k="${p.id}" ${open.has(p.id)?'open':''}><summary>${n+1}. ${esc(p.nama)||'Panel'} : ${status(p)} (${I.filter((_,i)=>p.r[i]).length}/15)</summary>${open.has(p.id)?`<label><b>Nama/lokasi panel</b><input placeholder="contoh: SDP-01 Kompresor" data-pf="nama" value="${esc(p.nama)}"></label><div class="row"><select data-pf="fasa"><option value="3">3 fasa</option><option value="1" ${p.fasa==1?'selected':''}>1 fasa</option></select><button class="del" data-act="delp"><x-ic class="del"></x-ic>Hapus panel ini</button></div>${I.map((_,i)=>itemHTML(p,i)).join('')}<div class="row">${n?'<button data-act="prev">‹ Sebelumnya</button>':''}<button class="main" data-act="next">${n<a.panels.length-1?'Panel berikutnya ›':'+ Panel baru ›'}</button></div>`:''}</details>`).join('')}
+${a.panels.map((p,n)=>`<details data-k="${p.id}" ${open.has(p.id)?'open':''}><summary>${n+1}. ${esc(p.nama)||'Panel'} : ${status(p)} (${I.filter((_,i)=>p.r[i]).length}/15)</summary>${open.has(p.id)?`<label><b>Nama/lokasi panel</b><input placeholder="contoh: SDP-01 Kompresor" data-pf="nama" value="${esc(p.nama)}"></label><div class="row"><select data-pf="fasa"><option value="3">3 fasa</option><option value="1" ${p.fasa==1?'selected':''}>1 fasa</option></select><button class="del" data-act="delp"><x-ic class="del"></x-ic>Hapus panel ini</button></div>${I.map((_,i)=>itemHTML(p,i)).join('')}<div class="row">${n?'<button data-act="prev">‹ Sebelumnya</button>':''}${D.team?'<button class="add" data-act="kirimtim">Panel selesai: kirim ke tim</button>':''}<button class="main" data-act="next">${n<a.panels.length-1?'Panel berikutnya ›':'+ Panel baru ›'}</button></div>`:''}</details>`).join('')}
 <div class="alur"><b>Isi area:</b>${a.panels.map((_,n)=>`<span>Panel ${n+1}</span>→`).slice(-3).join('')}<span class="t"><x-ic class="plus"></x-ic>Panel ${a.panels.length+1}</span></div><button class="add" data-act="addp"><x-ic class="plus"></x-ic>TAMBAH PANEL ke-${a.panels.length+1}<small>Tekan jika masih ada panel lain di area ${esc(a.nama)||'ini'}</small></button>
 ${areaExtra(a)}${field(a,'ganti','Penggantian komponen/elemen')}${field(a,'masalah','Identifikasi masalah')}${field(a,'rtl','Rencana tindak lanjut')}
 <div class="row">${signBtn('ttdP','Petugas',a.ttdP)}${signBtn('ttdPJ','PJ Area',a.ttdPJ)}<button data-act="pdfa">PDF area ini</button><button class="del" data-act="dela"><x-ic class="del"></x-ic>Hapus area ini</button></div></details>`).join('')}
-<div class="row">${S.trial?'':'<button data-act="dash"><x-ic class="chart"></x-ic>Rekap & Riwayat</button>'}<button class="add area" data-act="adda"><x-ic class="area"></x-ic>TAMBAH AREA BARU<small>Tekan jika pindah ke ruangan/gedung lain</small></button><button data-act="pdf">PDF semua area</button><button class="main" data-act="send">${S.trial?'Simulasi TTD Head & PM':'Kirim untuk TTD Head Teknik & PM'}</button><button data-act="new">Laporan baru</button></div>`;
+<div class="row">${S.trial?'':'<button class="main" data-act="tim"><x-ic class="panel"></x-ic>Daftar Panel & Progres Tim</button>'}${S.trial?'':'<button data-act="dash"><x-ic class="chart"></x-ic>Rekap & Riwayat</button>'}<button class="add area" data-act="adda"><x-ic class="area"></x-ic>TAMBAH AREA BARU<small>Tekan jika pindah ke ruangan/gedung lain</small></button><button data-act="pdf">PDF semua area</button><button class="main" data-act="send">${S.trial?'Simulasi TTD Head & PM':'Kirim untuk TTD Head Teknik & PM'}</button><button data-act="new">Laporan baru</button></div>`;
  scrollTo(0,y);
 }
 function find(el){const ks=[];for(let d=el.closest('details');d;d=d.parentElement.closest('details'))ks.unshift(d.dataset.k);const a=D.areas.find(a=>a.id==ks[0]);return{a,p:a&&a.panels.find(p=>p.id==ks[1])}}
@@ -249,7 +249,7 @@ async function send(){
  if(bad.length)return alert(bad.slice(0,10).join('\n')+(bad.length>10?`\n...dan ${bad.length-10} lainnya`:''));
  if(!API)return alert('API belum diisi. Lihat PANDUAN.');
  try{let n=0;for(const a of D.areas)for(const p of a.panels){$('#bar').textContent=`Mengunggah panel ${++n}...`;await api({a:'panel',pin:S.pin,plant:D.plant,id:D.id,data:p})}
-  await api({a:'meta',pin:S.pin,id:D.id,data:{...D,prof:prof(),sum:summary(),areas:D.areas.map(a=>({...a,panels:a.panels.map(p=>p.id)}))}});mails();alert('Terunggah. Kirim draf WA atau email di bagian bawah. Draf WA juga tersedia di Rekap & Riwayat.')}
+  await api({a:'meta',pin:S.pin,id:D.id,data:{...D,prof:prof(),sum:summary(),areas:D.areas.map(a=>({...a,panels:a.panels.map(p=>p.id)}))}});if(D.team)await api({a:'tutup',pin:S.pin,plant:D.plant,id:D.id}).catch(()=>{});mails();alert('Terunggah. Kirim draf WA atau email di bagian bawah. Draf WA juga tersedia di Rekap & Riwayat.')}
  catch(e){$('#bar').textContent='';alert('Gagal mengirim: '+e.message+'. Data tetap ada di HP, coba lagi.')}
 }
 $('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -264,6 +264,8 @@ $('#app').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  else if(d.act=='lain'){(a.lain=a.lain||[]).push({t:''});dirty(a);up()}
  else if(d.lcam)photo(u=>{a.lain[d.lcam].foto=u;dirty(a);up()});
  else if(d.ldel){if(confirm('Hapus temuan ini?')){a.lain.splice(+d.ldel,1);dirty(a);up()}}
+ else if(d.act=='tim')board();
+ else if(d.act=='kirimtim')kirimTim(a,p);
  else if(d.act=='dash')dashboard();
  else if(d.act=='ex')$('#ex').showModal();
  else if(d.act=='addt'){while(p.suhu.length<4)p.suhu.push('');p.suhu.push('');dirty(a);up()}
@@ -366,4 +368,58 @@ function where(){
 }
 addEventListener('scroll',where,{passive:true});addEventListener('resize',where);
 for(const t of['click','change','input'])document.addEventListener(t,()=>setTimeout(where,350));
+// ===== kerja tim =====
+let T=null,timT;
+const call=o=>api({pin:S.pin,plant:D.plant,...o});
+const siapa=()=>{if(!localStorage.nama){const n=(prompt('Nama Anda (petugas pemeriksa)')||'').trim();if(n)localStorage.nama=n}return localStorage.nama};
+const jam=x=>new Date(x).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+async function board(){
+ clearInterval(timT);$('#app').style.display=$('#bar').style.display='none';const el=$('#dash');el.style.display='block';el.innerHTML='<p>Memuat progres tim...</p><button id="bk">Kembali</button>';$('#bk').onclick=tutupBoard;
+ try{T=await call({a:'tim'});draw()}catch(e){el.querySelector('p').textContent='Gagal memuat (perlu sinyal): '+e.message}
+ timT=setInterval(async()=>{if($('#tl'))return;try{T=await call({a:'tim'});draw()}catch(e){}},30000);
+}
+function tutupBoard(){clearInterval(timT);closeDash();render()}
+function draw(){
+ const el=$('#dash'),t=T.tim,st=id=>t&&t.panels[id],done=T.inv.filter(x=>(st(x.id)||{}).status=='selesai').length,areas=[...new Set(T.inv.map(x=>x.area))];
+ el.innerHTML=`<div class="hero"><h2 style="margin:0">Progres Tim ${esc(D.plant)}</h2>${t?'Pemeriksaan '+t.tanggal:'Belum ada pemeriksaan berjalan'} · ${done}/${T.inv.length} panel selesai<div class="tr"><i style="width:${T.inv.length?done/T.inv.length*100:0}%;background:#4cc38a"></i></div></div>
+<div class="row"><button id="bk">Kembali ke form</button><button id="rf">Muat ulang</button><button id="ed">Daftar panel (inventaris)</button></div>
+${!T.inv.length?'<div class="guide">Isi dulu <b>Daftar panel</b> plant ini sesuai SOP, baru pemeriksaan bisa dimulai.</div>':!t?'<button class="add" id="go">Mulai pemeriksaan baru</button>':`<button class="add" id="all">Ambil semua hasil tim (untuk ringkasan, TTD, kirim)</button>`}
+${areas.map(a=>`<div class="card tw"><h3>${esc(a)}</h3><table>${T.inv.filter(x=>x.area==a).map(x=>{const q=st(x.id);return`<tr><td><b>${esc(x.nama)}</b></td><td style="color:${!q?'var(--no)':q.status=='selesai'?'var(--ok)':'#946200'}">${!q?'Belum diperiksa':(q.status=='selesai'?'Selesai ':'Sedang diperiksa ')+jam(q.at)+'<br>'+esc(q.by)}</td><td>${t?`<button data-p="${x.id}">${!q?'Periksa':'Buka'}</button>`:''}</td></tr>`}).join('')}</table></div>`).join('')}`;
+ $('#bk').onclick=tutupBoard;$('#rf').onclick=board;$('#ed').onclick=editInv;
+ if($('#go'))$('#go').onclick=async()=>{try{T=await call({a:'mulai',id:uid(),tanggal:today()});draw()}catch(e){alert(e.message)}};
+ if($('#all'))$('#all').onclick=ambilSemua;
+ el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>periksa(b.dataset.p));
+}
+function editInv(){
+ clearInterval(timT);const el=$('#dash');
+ el.innerHTML=`<div class="card"><h3>Daftar panel ${esc(D.plant)}</h3><p>Satu panel per baris: <b>Area ; Nama panel ; fasa (1 atau 3)</b>. Bisa ditempel dari Excel (3 kolom).</p><textarea id="tl" style="height:50vh" placeholder="Gedung A ; SDP Packing A ; 3&#10;Gedung A ; Panel Penerangan ; 1">${esc(T.inv.map(x=>`${x.area} ; ${x.nama} ; ${x.fasa}`).join('\n'))}</textarea><div class="row"><button class="main" id="sv">Simpan daftar</button><button id="bt">Batal</button></div></div>`;
+ $('#bt').onclick=board;
+ $('#sv').onclick=async()=>{const list=$('#tl').value.split('\n').map(l=>l.split(/[;\t]/).map(c=>c.trim())).filter(c=>c[0]&&c[1]).map(c=>({id:(T.inv.find(x=>x.area==c[0]&&x.nama==c[1])||{}).id||uid(),area:c[0],nama:c[1],fasa:c[2]=='1'?1:3}));
+  try{await call({a:'inv',list});board()}catch(e){alert(e.message)}};
+}
+// draf lokal berisi SELURUH panel inventaris, supaya tidak ada yang terlewat saat dikirim
+function siapkan(){
+ const t=T.tim;
+ if(D.id!=t.id){if(D.areas.some(a=>a.panels.some(p=>!isEmpty(p)))&&!confirm('Draf lama di HP ini akan diganti dengan pemeriksaan tim. Lanjutkan?'))return false;D={id:t.id,plant:D.plant,tanggal:t.tanggal,team:true,areas:[]};open.clear()}
+ for(const x of T.inv){let a=D.areas.find(a=>a.nama==x.area);if(!a){a={id:uid(),nama:x.area,panels:[]};D.areas.push(a)}if(!a.panels.some(p=>p.id==x.id))a.panels.push({...newPanel(),id:x.id,nama:x.nama,fasa:x.fasa})}
+ return true;
+}
+const find2=id=>{for(const a of D.areas){const i=a.panels.findIndex(p=>p.id==id);if(i>=0)return{a,i}}};
+const unduh=async id=>{const data=await api(null,`?id=${D.id}&p=${id}`),{a,i}=find2(id);a.panels[i]=data;dirty(a)};
+async function periksa(pid){
+ const by=siapa();if(!by)return;const q=T.tim.panels[pid];
+ if(q&&q.by!=by&&!confirm(`Panel ini ${q.status=='selesai'?'sudah diselesaikan':'sedang diperiksa'} oleh ${q.by}. Ambil alih?`))return;
+ try{T=await call({a:'ambil',id:T.tim.id,pid,by,force:true});if(!siapkan())return;if(q&&q.status=='selesai')await unduh(pid)}catch(e){return alert(e.message)}
+ save();const{a,i}=find2(pid);a.panels.forEach(p=>open.delete(p.id));open.add(a.id);open.add(a.panels[i].id);tutupBoard();$(`details[data-k="${pid}"]`).scrollIntoView();
+}
+async function ambilSemua(){
+ if(!siapkan())return;const ids=Object.keys(T.tim.panels).filter(id=>T.tim.panels[id].status=='selesai'&&find2(id));
+ try{let n=0;for(const id of ids){$('#all').textContent=`Mengunduh ${++n}/${ids.length}...`;await unduh(id)}}catch(e){return alert('Gagal mengunduh: '+e.message)}
+ save();tutupBoard();alert(`${ids.length} dari ${T.inv.length} panel sudah selesai dan diambil. Lengkapi ringkasan, TTD, lalu kirim.`);
+}
+async function kirimTim(a,p){
+ const m=missing(p);if(m.length)return alert('Belum lengkap: '+m.join('; '));const by=siapa();if(!by)return;
+ const l=$('#load');$('#lt').textContent='Mengirim panel ke tim...';l.hidden=false;
+ try{await call({a:'selesai',id:D.id,pid:p.id,by,data:p});l.hidden=true;board()}catch(e){l.hidden=true;alert('Belum terkirim: '+e.message+'. Data tetap di HP, coba lagi saat ada sinyal.')}
+}
 </script></body></html>
