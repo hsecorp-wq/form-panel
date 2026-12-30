@@ -310,7 +310,7 @@ async function dashboard(){
  const draw=()=>{const L=all.filter(r=>r.tanggal.startsWith(month)&&(!plant||r.plant==plant)),sum=k=>L.reduce((t,r)=>t+((r.sum||{})[k]||0),0),n=sum('n'),ok=sum('ok'),F=L.flatMap(r=>((r.sum||{}).temuan||[]).map(t=>({...t,r}))),wait=L.filter(r=>!r.pm).length;
   const top=I.map((t,i)=>({t:t[0],i,c:F.filter(f=>f.item==i).length})).filter(x=>x.c).sort((a,b)=>b.c-a.c).slice(0,5);
   const bars=(plant?[plant]:S.plants).map(p=>{const l=L.filter(r=>r.plant==p),g=l.reduce((t,r)=>t+((r.sum||{}).ok||0),0),b=l.reduce((t,r)=>t+((r.sum||{}).bad||0),0),m=g+b;return`<div class="br"><b>${esc(p)}</b><div class="tr">${m?`<i style="width:${g/m*100}%;background:var(--ok)"></i><i style="width:${b/m*100}%;background:var(--no)"></i>`:''}</div><span>${m?g+' baik, '+b+' tidak':'Belum ada data'}</span></div>`}).join('');
-  el.innerHTML=`<div class="hero"><h2 style="margin:0">Rekap Pemeriksaan Panel Listrik</h2>${S.ho?'Seluruh plant':esc(S.plant)}</div><div class="row"><button id="bk">Buka form</button><input type="month" id="fm" value="${month}" style="width:auto">${S.ho?`<select id="fp"><option value="">Semua plant</option>${S.plants.map(p=>`<option ${p==plant?'selected':''}>${esc(p)}</option>`).join('')}</select>`:''}<button id="csv">Unduh CSV</button>${S.ho?'<button class="del" id="lama"><x-ic class="del"></x-ic>Hapus riwayat &gt; 2 tahun</button>':''}</div>
+  el.innerHTML=`<div class="hero"><h2 style="margin:0">Rekap Pemeriksaan Panel Listrik</h2>${S.ho?'Seluruh plant':esc(S.plant)}</div><div class="row"><button id="bk">Buka form</button><input type="month" id="fm" value="${month}" style="width:auto">${S.ho?`<select id="fp"><option value="">Semua plant</option>${S.plants.map(p=>`<option ${p==plant?'selected':''}>${esc(p)}</option>`).join('')}</select>`:''}<button id="csv">Unduh CSV</button>${S.ho?'<button class="main" id="pins">Daftar PIN plant</button>':''}${S.ho?'<button class="del" id="lama"><x-ic class="del"></x-ic>Hapus riwayat &gt; 2 tahun</button>':''}</div>
 <div class="kpi">${[['Laporan',L.length],['Panel diperiksa',n],['Panel kondisi baik',n?Math.round(ok/n*100)+'%':'-'],['Temuan (item X)',F.length],['Menunggu TTD PM',wait]].map(k=>`<div class="card">${k[0]}<b>${k[1]}</b></div>`).join('')}</div>
 <div class="card"><h3>Kondisi panel per plant</h3>${bars}</div><div class="card"><h3>5 temuan terbanyak</h3>${top.map(x=>`<div class="br" style="grid-template-columns:1fr 1fr 30px"><span>${x.i+1}. ${x.t}</span><div class="tr"><i style="width:${x.c/top[0].c*100}%;background:var(--k3)"></i></div><b>${x.c}</b></div>`).join('')||'Tidak ada temuan'}</div>
 <div class="card tw"><h3>Rekaman laporan</h3><table><tr><th>Tanggal</th><th>Plant</th><th>Panel</th><th>Status TTD</th><th>Aksi</th></tr>${L.map(r=>`<tr><td>${r.tanggal}</td><td>${esc(r.plant)}</td><td>${(r.sum||{}).n??'-'}</td><td>Head ${r.head}/${r.areas} area<br>PM ${r.pm?'sudah':'belum'}</td><td><a target="_blank" href="?id=${r.id}&role=view"><button>Lihat</button></a> ${S.ho?`<button class="del" data-hapus="${r.id}"><x-ic class="del"></x-ic>Hapus</button>`:''} ${r.head<r.areas?waBtn('ht',r):r.pm?'':waBtn('pm',r)}</td></tr>`).join('')||'<tr><td colspan="5">Belum ada laporan</td></tr>'}</table></div>
@@ -322,8 +322,20 @@ async function dashboard(){
   el.querySelectorAll('[data-hapus]').forEach(b=>b.onclick=()=>{const r=all.find(r=>r.id==b.dataset.hapus);hapus([r.id],`Hapus laporan ${r.plant} tanggal ${r.tanggal}?`)});
   if($('#lama'))$('#lama').onclick=()=>{const d=new Date;d.setFullYear(d.getFullYear()-2);const batas=d.toLocaleDateString('sv'),old=all.filter(r=>r.tanggal<batas);
    if(!old.length)return alert('Tidak ada laporan sebelum '+batas+'.');hapus(old.map(r=>r.id),`Hapus ${old.length} laporan SEMUA PLANT sebelum ${batas}? Pastikan PDF sudah diarsipkan.`)};
+  if($('#pins'))$('#pins').onclick=daftarPin;
   $('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"',rows=[['Plant','Tanggal','Area','Panel','Item','Uraian','Keterangan'],...F.map(f=>[f.r.plant,f.r.tanggal,f.area,f.panel,f.item<0?'':f.item+1,f.item<0?'Di luar item pemeriksaan':I[f.item][0],f.note])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'}));a.download='temuan_panel.csv';a.click()}};
  draw();
+}
+async function daftarPin(){
+ const el=$('#dash');let list;
+ try{list=(await api({a:'pins',pin:S.pin})).list}catch(e){return alert('Gagal memuat: '+e.message)}
+ const n=list.filter(x=>x.pin).length;
+ el.innerHTML=`<div class="hero"><h2 style="margin:0">Daftar PIN plant</h2>${n} sudah dibuat · ${list.length-n} belum</div><div class="row"><button id="bk">Kembali ke rekap</button><button id="baru">+ Plant baru</button></div><div class="card tw"><table><tr><th>Plant</th><th>Status PIN</th><th>PIN</th><th></th></tr>${[...list].sort((a,b)=>!!a.pin-!!b.pin).map(x=>`<tr><td><b>${esc(x.name)}</b><br><small>${esc(x.pt)||'nama PT belum diisi'}</small></td><td style="font-weight:bold;color:${x.pin?'var(--ok)':'var(--no)'}">${x.pin?'Sudah':'Belum'}</td><td>${x.pin?`<button data-lihat="${esc(x.pin)}">••••••</button>`:'-'}</td><td><button data-atur="${esc(x.name)}">${x.pin?'Ubah':'Buat PIN'}</button></td></tr>`).join('')}</table></div>`;
+ $('#bk').onclick=dashboard;
+ const atur=name=>{$('#al').innerHTML=S.plants.map(p=>`<option>${esc(p)}</option>`).join('');$('#an').value=name;fill();$('#adm').addEventListener('close',daftarPin,{once:true});$('#adm').showModal()};
+ $('#baru').onclick=()=>atur('');
+ el.querySelectorAll('[data-atur]').forEach(b=>b.onclick=()=>atur(b.dataset.atur));
+ el.querySelectorAll('[data-lihat]').forEach(b=>b.onclick=()=>b.textContent=b.textContent=='••••••'?b.dataset.lihat:'••••••');
 }
 async function refresh(){try{Object.assign(S,await api({a:'login',pin:S.pin},'',true));localStorage.sesi=JSON.stringify(S);if(D)render()}catch(e){}}
 function login(){
