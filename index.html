@@ -37,6 +37,7 @@ x-ic{display:inline-block;width:1.15em;height:1.15em;vertical-align:-.2em;margin
 .steps button{border:1.5px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 3px 0 #c5ced5;margin:0 0 9px;padding:9px 8px}.steps .on{background:#fff3c4;border:2px solid var(--ink)}.steps em{border:1px solid var(--ink);color:var(--ink);border-radius:20px;padding:3px 10px;font-weight:bold}.steps .on em{background:var(--ink);color:#fff}
 #app summary{display:flex;justify-content:space-between;align-items:center;gap:8px;list-style:none}#app summary::-webkit-details-marker{display:none}#app summary::after{content:"Buka ▾";flex:none;background:var(--ink);color:#fff;border-radius:20px;padding:5px 12px;font-size:12px}#app details[open]>summary::after{content:"Tutup ▴";background:#fff;color:var(--ink);border:1px solid var(--ink)}
 .petunjuk{font-size:13px;font-weight:bold;color:var(--ok);margin:12px 0 4px}
+#app [data-act=lain]{display:block;width:100%;margin:6px 0 18px;padding:12px;font-weight:bold}#app label:has(>textarea){display:block;clear:both;margin:12px 0}#app label>textarea{display:block;margin-top:4px;min-height:70px}
 </style></head><body>
 <div id="pos" hidden></div><div id="app"></div><div id="dash"></div><div id="bar" class="row" style="justify-content:center"></div><div id="doc"></div>
 <dialog id="warn"><div class="ic"><x-ic class="warn"></x-ic></div><h3 id="wt"></h3><ul id="wl"></ul><button class="add" id="wfix"><x-ic class="pen"></x-ic>Lengkapi sekarang</button><button id="wgo">Lanjutkan, lengkapi nanti</button></dialog>
