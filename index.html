@@ -119,12 +119,12 @@ function render(){
  const step=!named?2:!filled||problems(D.areas).length?3:!signed?4:5;
  const tip=['','','Isi nama area atau gedung.','Lengkapi 15 butir pada setiap panel. Temuan Tidak Baik wajib disertai foto.','Minta tanda tangan Petugas dan Penanggung Jawab Area di setiap area.','Kirim laporan, lalu minta persetujuan Head Teknik dan Plant Manager.'][step];
  const jp=all.length,sel=all.filter(p=>status(p)!='Belum lengkap').length;
- $('#app').innerHTML=`<div class="hero"><h2 style="margin:0">Inspeksi Panel Listrik</h2>${esc(prof().pt)}<br><small>${esc(prof().doc)}</small>${S.trial?'<div class="lbl">VERSI TRIAL · data hanya di perangkat ini</div>':''}</div>
+ $('#app').innerHTML=`<div class="hero"><h2 style="margin:0">Form Pemeriksaan Panel Listrik</h2>${esc(prof().pt)}<br><small>${esc(prof().doc)}</small>${S.trial?'<div class="lbl">VERSI TRIAL · data hanya di perangkat ini</div>':''}</div>
 <div class="card"><h3 class="jdl">Data pemeriksaan</h3><div class="grid"><label>Plant<select id="plant" style="width:100%">${plants().map(p=>`<option ${p==D.plant?'selected':''}>${esc(p)}</option>`).join('')}</select></label><label>Tanggal<input type="date" id="tgl" value="${D.tanggal}"></label></div>
 <div class="stat"><span><b>${D.areas.length}</b>Area</span><span><b>${jp}</b>Panel</span><span><b>${sel}</b>Lengkap</span></div><div class="tr"><i style="width:${jp?sel/jp*100:0}%;background:var(--ok)"></i></div>
 <p class="petunjuk">Mulai dari sini: ketuk tombol hijau ▼</p><button class="add" data-act="tim"><x-ic class="panel"></x-ic>Daftar Panel &amp; Progres Tim<small>Inventarisasi panel lebih dulu, lalu bagi tugas pemeriksaan</small></button>
 <div class="row"><button data-act="dash"><x-ic class="chart"></x-ic>Rekap &amp; Riwayat</button>${S.ho?'<button data-act="plant">Kelola plant &amp; PIN</button>':''}<button data-act="out">Keluar</button></div></div>
-<div class="alurx"><b>Alur inspeksi · setiap tahap adalah tombol, ketuk untuk membuka</b><div class="steps">${['Data pemeriksaan','Identitas area','Pemeriksaan panel','Tanda tangan Petugas & PJ','Persetujuan Head & PM'].map((t,i)=>{const n=i+1,c=n==step?'on':n<step?'ok':'';return`<button class="${c}" data-go="${n}"><i>${c=='ok'?'✓':n}</i><span>${t}</span><em>${c=='on'?'Ketuk ›':c=='ok'?'Ubah ›':'Buka ›'}</em></button>`}).join('')}</div>
+<div class="alurx"><b>Alur pemeriksaan · setiap tahap adalah tombol, ketuk untuk membuka</b><div class="steps">${['Data pemeriksaan','Identitas area','Pemeriksaan panel','Tanda tangan Petugas & PJ','Persetujuan Head & PM'].map((t,i)=>{const n=i+1,c=n==step?'on':n<step?'ok':'';return`<button class="${c}" data-go="${n}"><i>${c=='ok'?'✓':n}</i><span>${t}</span><em>${c=='on'?'Ketuk ›':c=='ok'?'Ubah ›':'Buka ›'}</em></button>`}).join('')}</div>
 <div class="guide"><b>Berikutnya:</b> ${tip}</div><div class="row"><button data-act="tur">Panduan penggunaan</button><button data-act="ex">Contoh pengisian</button></div></div>
 <h3 class="jdl">Data panel per area</h3><p class="petunjuk">Ketuk baris area atau tombol Buka untuk mengisi ▼</p><div class="legenda"><span><i style="background:var(--ok)"></i>Baik</span><span><i style="background:var(--no)"></i>Tidak baik (wajib foto)</span><span><i style="background:#667"></i>N/A</span></div>
 ${D.areas.map((a,x)=>`<details data-k="${a.id}" ${open.has(a.id)?'open':''}><summary>Area: ${esc(a.nama)||'(belum diberi nama)'}, ${a.panels.length} panel</summary><label><b>Nama area</b><input placeholder="contoh: Gudang Produksi" data-af="nama" value="${esc(a.nama)}"></label>
@@ -521,7 +521,7 @@ async function kirimTim(a,p){
 // ===== panduan penggunaan =====
 const TUR=[['#plant','Data pemeriksaan','Pastikan plant dan tanggal pemeriksaan sudah benar.'],
 ['[data-act=tim]','Daftar panel','Sesuai SOP, inventarisasi panel lebih dulu. Di sini juga terlihat panel yang sudah atau belum diperiksa tim.'],
-['.steps','Alur inspeksi','Lima tahap dari awal sampai persetujuan. Ketuk tahap untuk langsung menuju bagiannya.'],
+['.steps','Alur pemeriksaan','Lima tahap dari awal sampai persetujuan. Ketuk tahap untuk langsung menuju bagiannya.'],
 ['[data-af=nama]','Identitas area','Tulis nama area atau gedung.'],
 ['[data-pf=nama]','Identitas panel','Tulis lokasi atau nama panel, lalu pilih 1 atau 3 fasa.'],
 ['.tim2','Petugas','Catat petugas dan pendamping. Disarankan minimal dua orang.'],
